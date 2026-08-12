@@ -1,0 +1,121 @@
+// Planets Mod for Sandboxels
+
+// Define planetary materials & celestial bodies
+elements.planet_core = {
+    color: "#ff6600",
+    behavior: behaviors.SOLID,
+    category: "space",
+    state: "solid",
+    density: 10000,
+    temp: 5000,
+    tempHigh: 10000,
+    stateHigh: "magma",
+    conduct: 0.8,
+    cooldown: 0.05
+};
+
+elements.earth = {
+    color: ["#2e8b57", "#1e90ff", "#8b4513"],
+    behavior: behaviors.SOLID,
+    category: "space",
+    state: "solid",
+    density: 5514,
+    temp: 15,
+    reactions: {
+        "fire": { elem1: "basalt", elem2: "smoke" },
+        "meteor": { elem1: "magma", elem2: "explosion" }
+    }
+};
+
+elements.mars = {
+    color: ["#c1440e", "#e77d11", "#8d2b00"],
+    behavior: behaviors.SOLID,
+    category: "space",
+    state: "solid",
+    density: 3933,
+    temp: -60,
+    reactions: {
+        "water": { elem1: "mud" }
+    }
+};
+
+elements.jupiter = {
+    color: ["#d8ca9d", "#a57c1b", "#c68642", "#e3aa73"],
+    behavior: behaviors.GAS,
+    category: "space",
+    state: "gas",
+    density: 1326,
+    temp: -110,
+    reactions: {
+        "fire": { elem1: "explosion" },
+        "plasma": { elem1: "fire" }
+    }
+};
+
+elements.moon = {
+    color: ["#d3d3d3", "#a9a9a9", "#808080"],
+    behavior: behaviors.SOLID,
+    category: "space",
+    state: "solid",
+    density: 3340,
+    temp: -20,
+    hardness: 0.8
+};
+
+elements.star = {
+    color: ["#fff700", "#ffaa00", "#ffffff"],
+    behavior: behaviors.WALL,
+    category: "space",
+    state: "gas",
+    density: 1408,
+    temp: 15000,
+    glow: true,
+    tick: function(pixel) {
+        // Emit light/heat particles around the star
+        var neighbors = [
+            [pixel.x+1, pixel.y], [pixel.x-1, pixel.y],
+            [pixel.x, pixel.y+1], [pixel.x, pixel.y-1]
+        ];
+        for (var i = 0; i < neighbors.length; i++) {
+            var nx = neighbors[i][0];
+            var ny = neighbors[i][1];
+            if (isEmpty(nx, ny)) {
+                if (Math.random() < 0.05) {
+                    createPixel("light", nx, ny);
+                }
+            }
+        }
+    }
+};
+
+// Spawner Tool / Generator for Planets
+elements.planet_spawner = {
+    color: "#8a2be2",
+    behavior: behaviors.WALL,
+    category: "space",
+    state: "solid",
+    density: 99999,
+    tick: function(pixel) {
+        // Automatically builds a mini-planet sphere around itself when placed
+        if (!pixel.generated) {
+            pixel.generated = true;
+            var radius = 5;
+            for (var dx = -radius; dx <= radius; dx++) {
+                for (var dy = -radius; dy <= radius; dy++) {
+                    if (dx === 0 && dy === 0) continue;
+                    var dist = Math.sqrt(dx*dx + dy*dy);
+                    var targetX = pixel.x + dx;
+                    var targetY = pixel.y + dy;
+                    
+                    if (dist <= 2) {
+                        createPixel("planet_core", targetX, targetY);
+                    } else if (dist <= 4) {
+                        createPixel("earth", targetX, targetY);
+                    } else if (dist <= radius) {
+                        createPixel(Math.random() < 0.3 ? "water" : "atmosphere", targetX, targetY);
+                    }
+                }
+            }
+        }
+    }
+};
